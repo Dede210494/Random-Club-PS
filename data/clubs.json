@@ -1,0 +1,47 @@
+
+{
+  "fc26": [
+    {
+      "name": "Real Madrid",
+      "logo": "⚪"
+    },
+    {
+      "name": "Barcelona",
+      "logo": "🔵🔴"
+    },
+    {
+      "name": "Manchester City",
+      "logo": "🩵"
+    },
+    {
+      "name": "Liverpool",
+      "logo": "🔴"
+    },
+    {
+      "name": "Arsenal",
+      "logo": "🔴"
+    }
+  ],
+  "efootball": [
+    {
+      "name": "Real Madrid",
+      "logo": "⚪"
+    },
+    {
+      "name": "Barcelona",
+      "logo": "🔵🔴"
+    },
+    {
+      "name": "Inter Milan",
+      "logo": "🔵"
+    },
+    {
+      "name": "AC Milan",
+      "logo": "🔴⚫"
+    },
+    {
+      "name": "Bayern Munich",
+      "logo": "🔴"
+    }
+  ]
+}
