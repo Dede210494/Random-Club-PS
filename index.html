@@ -1,0 +1,35 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Random Club PS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Random Club PS</h1>
+    <p>Pengacak klub sepak bola untuk PS</p>
+
+    <label for="game">Pilih Game</label>
+    <select id="game">
+      <option value="fc26">EA Sports FC 26</option>
+      <option value="efootball">eFootball</option>
+    </select>
+
+    <label for="players">Jumlah Pemain</label>
+    <select id="players">
+      <option value="2">2 Pemain</option>
+      <option value="3">3 Pemain</option>
+      <option value="4">4 Pemain</option>
+    </select>
+
+    <button id="randomBtn">ACAK KLUB</button>
+    <div id="result"></div>
+  </main>
+
+  <script src="data/clubs.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
