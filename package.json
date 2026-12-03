@@ -1,0 +1,17 @@
+
+{
+  "name": "random-club-ps",
+  "version": "1.0.0",
+  "description": "Random Club PS Android App",
+  "private": true,
+  "scripts": {
+    "build": "mkdir -p www && cp index.html app.js style.css www/ && mkdir -p www/data && cp data/clubs.js data/clubs.json www/data/"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.1.2",
+    "@capacitor/core": "6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.1.2"
+  }
+}
