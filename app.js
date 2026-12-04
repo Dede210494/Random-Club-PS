@@ -2,41 +2,48 @@
 const gameSelect = document.getElementById("game");
 const playersSelect = document.getElementById("players");
 const randomBtn = document.getElementById("randomBtn");
+const resetBtn = document.getElementById("resetBtn");
 const result = document.getElementById("result");
 
-// Catatan klub yang sudah digunakan
-let usedClubs = {
-  fc26: [],
-  efootball: []
-};
+const modeSelect = document.getElementById("mode");
+const nameInputs = document.getElementById("nameInputs");
+const startTournament = document.getElementById("startTournament");
+const tournamentResult = document.getElementById("tournamentResult");
+const schedule = document.getElementById("schedule");
+const standings = document.getElementById("standings");
+const history = document.getElementById("history");
 
-// Membuat tombol sesi baru
-const resetBtn = document.createElement("button");
-resetBtn.textContent = "MULAI SESI BARU";
-resetBtn.id = "resetBtn";
-resetBtn.style.background = "#16a34a";
-resetBtn.style.marginTop = "12px";
-randomBtn.after(resetBtn);
+let usedClubs = { fc26: [], efootball: [] };
+let matches = [];
+let participants = [];
+let tournamentMode = "1";
 
-// Fungsi mengacak klub
 function shuffle(array) {
   const items = [...array];
-
   for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [items[i], items[j]] = [items[j], items[i]];
   }
-
   return items;
 }
 
-// Fungsi mengacak klub untuk pemain
-randomBtn.addEventListener("click", function () {
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+// PENGACAK KLUB
+randomBtn.addEventListener("click", () => {
   const game = gameSelect.value;
-  const players = Number(playersSelect.value);
+  const count = Number(playersSelect.value);
   const clubs = window.clubDatabase?.[game];
 
-  if (!clubs || clubs.length === 0) {
+  if (!clubs || !clubs.length) {
     result.textContent = "Database klub tidak ditemukan.";
     return;
   }
@@ -45,22 +52,18 @@ randomBtn.addEventListener("click", function () {
     club => !usedClubs[game].includes(club.name)
   );
 
-  if (available.length < players) {
-    result.textContent =
-      "Klub tidak cukup. Tekan MULAI SESI BARU.";
+  if (available.length < count) {
+    result.textContent = "Klub tidak cukup. Mulai sesi baru.";
     return;
   }
 
-  const selected = shuffle(available).slice(0, players);
-
-  selected.forEach(club => {
-    usedClubs[game].push(club.name);
-  });
+  const selected = shuffle(available).slice(0, count);
+  selected.forEach(club => usedClubs[game].push(club.name));
 
   result.innerHTML = selected.map((club, index) => `
     <div class="club-card">
-      <h2>Pemain ${index + 1}</h2>
-      <h3>${club.logo} ${club.name}</h3>
+      <h3>Pemain ${index + 1}</h3>
+      <h2>${escapeHTML(club.logo)} ${escapeHTML(club.name)}</h2>
     </div>
   `).join("");
 
@@ -69,18 +72,302 @@ randomBtn.addEventListener("click", function () {
   `;
 });
 
-// Fungsi mulai sesi baru
-resetBtn.addEventListener("click", function () {
-  const game = gameSelect.value;
-
-  usedClubs[game] = [];
-  result.innerHTML = `
-    <h3>Sesi baru dimulai!</h3>
-    <p>Semua klub tersedia kembali.</p>
-  `;
+resetBtn.addEventListener("click", () => {
+  usedClubs[gameSelect.value] = [];
+  result.innerHTML = "<p>Sesi baru dimulai. Semua klub tersedia.</p>";
 });
 
-// Ganti game menampilkan status sesi game tersebut
-gameSelect.addEventListener("change", function () {
+gameSelect.addEventListener("change", () => {
   result.innerHTML = "";
 });
+
+// INPUT NAMA PEMAIN
+function renderNameInputs() {
+  const count = Number(playersSelect.value);
+
+  nameInputs.innerHTML = `
+    <label>Masukkan Nama Pemain</label>
+    ${Array.from({ length: count }, (_, i) => `
+      <input
+        type="text"
+        class="player-name"
+        placeholder="Nama pemain ${i + 1}"
+        maxlength="30"
+      >
+    `).join("")}
+  `;
+}
+
+playersSelect.addEventListener("change", renderNameInputs);
+renderNameInputs();
+
+// MEMBUAT JADWAL TURNAMEN
+function createMatches(names, mode) {
+  const resultMatches = [];
+
+  if (mode === "1") {
+    // Setiap pemain bertemu semua pemain lainnya
+    for (let i = 0; i < names.length; i++) {
+      for (let j = i + 1; j < names.length; j++) {
+        resultMatches.push({
+          teamA: [names[i]],
+          teamB: [names[j]],
+          scoreA: null,
+          scoreB: null
+        });
+      }
+    }
+
+    return shuffle(resultMatches);
+  }
+
+  // Mode 2 vs 2: rotasi lengkap untuk empat pemain
+  const rotations = [
+    [[0, 1], [2, 3]],
+    [[0, 2], [1, 3]],
+    [[0, 3], [1, 2]]
+  ];
+
+  return shuffle(rotations).map(round => ({
+    teamA: round[0].map(i => names[i]),
+    teamB: round[1].map(i => names[i]),
+    scoreA: null,
+    scoreB: null
+  }));
+}
+
+startTournament.addEventListener("click", () => {
+  const names = [...document.querySelectorAll(".player-name")]
+    .map(input => input.value.trim());
+
+  const mode = modeSelect.value;
+
+  if (names.some(name => !name)) {
+    tournamentResult.textContent = "Isi semua nama pemain terlebih dahulu.";
+    return;
+  }
+
+  if (new Set(names.map(name => name.toLowerCase())).size !== names.length) {
+    tournamentResult.textContent = "Nama pemain tidak boleh sama.";
+    return;
+  }
+
+  if (mode === "1" && names.length < 2) {
+    tournamentResult.textContent = "Minimal 2 pemain untuk mode 1 vs 1.";
+    return;
+  }
+
+  if (mode === "2" && names.length !== 4) {
+    tournamentResult.textContent =
+      "Untuk rotasi lengkap 2 vs 2 saat ini, masukkan tepat 4 pemain.";
+    return;
+  }
+
+  participants = names;
+  tournamentMode = mode;
+  matches = createMatches(names, mode);
+
+  tournamentResult.innerHTML = `
+    <h3>Turnamen berhasil dibuat!</h3>
+    <p>${names.length} pemain • ${mode === "1" ? "1 vs 1" : "2 vs 2"}</p>
+    <p>${matches.length} pertandingan tersedia.</p>
+  `;
+
+  renderAll();
+});
+
+// MENAMPILKAN JADWAL
+function renderSchedule() {
+  schedule.innerHTML = matches.map((match, index) => {
+    const teamA = match.teamA.map(escapeHTML).join(" & ");
+    const teamB = match.teamB.map(escapeHTML).join(" & ");
+    const saved = match.scoreA !== null;
+
+    return `
+      <div class="match-card">
+        <h3>Pertandingan ${index + 1}</h3>
+        <p><strong>${teamA}</strong> vs <strong>${teamB}</strong></p>
+
+        <div class="score-inputs">
+          <input type="number" min="0" id="scoreA-${index}"
+            placeholder="Gol A" value="${saved ? match.scoreA : ""}">
+          <span>:</span>
+          <input type="number" min="0" id="scoreB-${index}"
+            placeholder="Gol B" value="${saved ? match.scoreB : ""}">
+        </div>
+
+        <button class="save-score" data-index="${index}">
+          ${saved ? "UBAH SKOR" : "SIMPAN SKOR"}
+        </button>
+
+        <p>${saved ? "Skor tersimpan" : "Belum dimainkan"}</p>
+      </div>
+    `;
+  }).join("");
+
+  document.querySelectorAll(".save-score").forEach(button => {
+    button.addEventListener("click", () => {
+      saveScore(Number(button.dataset.index));
+    });
+  });
+}
+
+// MENYIMPAN SKOR
+function saveScore(index) {
+  const scoreA = document.getElementById(`scoreA-${index}`).value;
+  const scoreB = document.getElementById(`scoreB-${index}`).value;
+
+  if (scoreA === "" || scoreB === "" ||
+      !Number.isInteger(Number(scoreA)) ||
+      !Number.isInteger(Number(scoreB)) ||
+      Number(scoreA) < 0 || Number(scoreB) < 0) {
+    alert("Masukkan skor berupa angka nol atau lebih.");
+    return;
+  }
+
+  matches[index].scoreA = Number(scoreA);
+  matches[index].scoreB = Number(scoreB);
+
+  renderAll();
+}
+
+// MENGHITUNG KLASEMEN INDIVIDU
+function calculateStandings() {
+  const table = {};
+
+  participants.forEach(name => {
+    table[name] = {
+      name,
+      played: 0,
+      won: 0,
+      drawn: 0,
+      lost: 0,
+      points: 0,
+      gf: 0,
+      ga: 0
+    };
+  });
+
+  matches.forEach(match => {
+    if (match.scoreA === null) return;
+
+    const a = match.scoreA;
+    const b = match.scoreB;
+
+    [...match.teamA].forEach(name => {
+      table[name].played++;
+      table[name].gf += a;
+      table[name].ga += b;
+    });
+
+    [...match.teamB].forEach(name => {
+      table[name].played++;
+      table[name].gf += b;
+      table[name].ga += a;
+    });
+
+    if (a > b) {
+      match.teamA.forEach(name => {
+        table[name].won++;
+        table[name].points += 3;
+      });
+      match.teamB.forEach(name => table[name].lost++);
+    } else if (b > a) {
+      match.teamB.forEach(name => {
+        table[name].won++;
+        table[name].points += 3;
+      });
+      match.teamA.forEach(name => table[name].lost++);
+    } else {
+      match.teamA.forEach(name => {
+        table[name].drawn++;
+        table[name].points++;
+      });
+      match.teamB.forEach(name => {
+        table[name].drawn++;
+        table[name].points++;
+      });
+    }
+  });
+
+  return Object.values(table).sort((a, b) =>
+    b.points - a.points ||
+    (b.gf - b.ga) - (a.gf - a.ga) ||
+    b.gf - a.gf ||
+    a.name.localeCompare(b.name)
+  );
+}
+
+function renderStandings() {
+  const rows = calculateStandings();
+
+  if (!rows.length) {
+    standings.innerHTML = "<p>Belum ada klasemen.</p>";
+    return;
+  }
+
+  standings.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Pemain</th>
+            <th>MP</th>
+            <th>W</th>
+            <th>D</th>
+            <th>L</th>
+            <th>Poin</th>
+            <th>GF</th>
+            <th>GA</th>
+            <th>GD</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((player, index) => `
+            <tr>
+              <td>${index + 1}</td>
+              <td>${escapeHTML(player.name)}</td>
+              <td>${player.played}</td>
+              <td>${player.won}</td>
+              <td>${player.drawn}</td>
+              <td>${player.lost}</td>
+              <td><strong>${player.points}</strong></td>
+              <td>${player.gf}</td>
+              <td>${player.ga}</td>
+              <td>${player.gf - player.ga}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// RIWAYAT PERTANDINGAN
+function renderHistory() {
+  const completed = matches.filter(match => match.scoreA !== null);
+
+  if (!completed.length) {
+    history.innerHTML = "<p>Belum ada pertandingan selesai.</p>";
+    return;
+  }
+
+  history.innerHTML = completed.map(match => `
+    <div class="history-card">
+      <strong>${match.teamA.map(escapeHTML).join(" & ")}</strong>
+      ${match.scoreA} - ${match.scoreB}
+      <strong>${match.teamB.map(escapeHTML).join(" & ")}</strong>
+    </div>
+  `).join("");
+}
+
+function renderAll() {
+  renderSchedule();
+  renderStandings();
+  renderHistory();
+}
+
+schedule.innerHTML = "<p>Buat turnamen untuk melihat jadwal.</p>";
+standings.innerHTML = "<p>Belum ada klasemen.</p>";
+history.innerHTML = "<p>Belum ada riwayat pertandingan.</p>";
