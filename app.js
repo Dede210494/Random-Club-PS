@@ -136,6 +136,40 @@ function createMatches(names, mode) {
   }));
 }
 
+
+function assignClubsToMatches(matchList, game) {
+  const clubs = window.clubDatabase?.[game];
+
+  if (!clubs || !clubs.length) {
+    return false;
+  }
+
+  const available = shuffle(
+    clubs.filter(club =>
+      !usedClubs[game].includes(club.name)
+    )
+  );
+
+  const needed = matchList.length * 2;
+
+  if (available.length < needed) {
+    alert("Klub tidak cukup untuk seluruh pertandingan.");
+    return false;
+  }
+
+  let index = 0;
+
+  matchList.forEach(match => {
+    match.teamAClub = available[index++];
+    match.teamBClub = available[index++];
+
+    usedClubs[game].push(match.teamAClub.name);
+    usedClubs[game].push(match.teamBClub.name);
+  });
+
+  return true;
+}
+
 startTournament.addEventListener("click", () => {
   const names = [...document.querySelectorAll(".player-name")]
     .map(input => input.value.trim());
@@ -163,10 +197,18 @@ startTournament.addEventListener("click", () => {
     return;
   }
 
-  participants = names;
-  tournamentMode = mode;
-  matches = createMatches(names, mode);
+  const newMatches = createMatches(names, mode);
 
+if (mode === "2") {
+  if (!assignClubsToMatches(newMatches, gameSelect.value)) {
+    return;
+  }
+}
+
+participants = names;
+tournamentMode = mode;
+matches = newMatches;
+  
   tournamentResult.innerHTML = `
     <h3>Turnamen berhasil dibuat!</h3>
     <p>${names.length} pemain • ${mode === "1" ? "1 vs 1" : "2 vs 2"}</p>
@@ -186,7 +228,21 @@ function renderSchedule() {
     return `
       <div class="match-card">
         <h3>Pertandingan ${index + 1}</h3>
-        <p><strong>${teamA}</strong> vs <strong>${teamB}</strong></p>
+        <p>
+  <strong>${teamA}</strong>
+  ${match.teamAClub ? `
+    <br>
+    <strong>${escapeHTML(match.teamAClub.logo)}
+    ${escapeHTML(match.teamAClub.name)}</strong>
+  ` : ""}
+  <br><strong>VS</strong><br>
+  <strong>${teamB}</strong>
+  ${match.teamBClub ? `
+    <br>
+    <strong>${escapeHTML(match.teamBClub.logo)}
+    ${escapeHTML(match.teamBClub.name)}</strong>
+  ` : ""}
+</p>
 
         <div class="score-inputs">
           <input type="number" min="0" id="scoreA-${index}"
