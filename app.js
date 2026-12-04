@@ -37,6 +37,20 @@ function escapeHTML(value) {
   })[char]);
 }
 
+function renderClub(club) {
+  return `
+    <span class="club-display">
+      <img
+        class="club-logo"
+        src="${escapeHTML(club.logo)}"
+        alt="${escapeHTML(club.name)}"
+        loading="lazy"
+      >
+      <span>${escapeHTML(club.name)}</span>
+    </span>
+  `;
+}
+
 // PENGACAK KLUB
 randomBtn.addEventListener("click", () => {
   const game = gameSelect.value;
@@ -63,7 +77,7 @@ randomBtn.addEventListener("click", () => {
   result.innerHTML = selected.map((club, index) => `
     <div class="club-card">
       <h3>Pemain ${index + 1}</h3>
-      <h2>${escapeHTML(club.logo)} ${escapeHTML(club.name)}</h2>
+      <h2>${renderClub(club)}</h2>
     </div>
   `).join("");
 
@@ -232,15 +246,13 @@ function renderSchedule() {
   <strong>${teamA}</strong>
   ${match.teamAClub ? `
     <br>
-    <strong>${escapeHTML(match.teamAClub.logo)}
-    ${escapeHTML(match.teamAClub.name)}</strong>
+    ${renderClub(match.teamAClub)}
   ` : ""}
   <br><strong>VS</strong><br>
   <strong>${teamB}</strong>
   ${match.teamBClub ? `
     <br>
-    <strong>${escapeHTML(match.teamBClub.logo)}
-    ${escapeHTML(match.teamBClub.name)}</strong>
+    ${renderClub(match.teamBClub)}
   ` : ""}
 </p>
 
