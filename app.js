@@ -74,7 +74,13 @@ async function loadFC26Database() {
     }
 
 const oldClubs = window.clubDatabase?.fc26 || [];
-    
+    const arsenalTest = oldClubs.find(
+  club => club.name.toLowerCase() === "arsenal"
+);
+
+result.textContent =
+  `Database lokal: ${oldClubs.length} klub | ` +
+  `Logo Arsenal: ${arsenalTest?.logo ? "ADA" : "TIDAK ADA"}`;
     const logoMap = new Map(
       oldClubs.map(club => [
         club.name.toLowerCase(),
