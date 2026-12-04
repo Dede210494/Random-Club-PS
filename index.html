@@ -9,24 +9,69 @@
 </head>
 <body>
   <main class="container">
-    <h1>Random Club PS</h1>
-    <p>Pengacak klub sepak bola untuk PS</p>
+    <header>
+      <h1>Random Club PS</h1>
+      <p>Random Club & Tournament Manager</p>
+    </header>
 
-    <label for="game">Pilih Game</label>
-    <select id="game">
-      <option value="fc26">EA Sports FC 26</option>
-      <option value="efootball">eFootball</option>
-    </select>
+    <section class="panel">
+      <h2>Pengaturan Game</h2>
 
-    <label for="players">Jumlah Pemain</label>
-    <select id="players">
-      <option value="2">2 Pemain</option>
-      <option value="3">3 Pemain</option>
-      <option value="4">4 Pemain</option>
-    </select>
+      <label for="game">Pilih Game</label>
+      <select id="game">
+        <option value="fc26">EA Sports FC 26</option>
+        <option value="efootball">eFootball</option>
+      </select>
 
-    <button id="randomBtn">ACAK KLUB</button>
-    <div id="result"></div>
+      <label for="players">Jumlah Pemain</label>
+      <select id="players">
+        <option value="2">2 Pemain</option>
+        <option value="3">3 Pemain</option>
+        <option value="4">4 Pemain</option>
+        <option value="5">5 Pemain</option>
+        <option value="6">6 Pemain</option>
+        <option value="8">8 Pemain</option>
+      </select>
+    </section>
+
+    <section class="panel">
+      <h2>Turnamen</h2>
+
+      <label for="mode">Format Pertandingan</label>
+      <select id="mode">
+        <option value="1">1 vs 1</option>
+        <option value="2">2 vs 2</option>
+      </select>
+
+      <div id="nameInputs"></div>
+
+      <button id="startTournament">BUAT TURNAMEN</button>
+      <div id="tournamentResult"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Pengacak Klub</h2>
+
+      <button id="randomBtn">ACAK KLUB</button>
+      <button id="resetBtn" class="secondary">MULAI SESI BARU</button>
+
+      <div id="result"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Jadwal Pertandingan</h2>
+      <div id="schedule"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Klasemen Individu</h2>
+      <div id="standings"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Riwayat Pertandingan</h2>
+      <div id="history"></div>
+    </section>
   </main>
 
   <script src="data/clubs.js"></script>
