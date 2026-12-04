@@ -91,10 +91,14 @@ async function loadFC26Database() {
       window.clubDatabase.fc26.length,
       "klub"
     );
+    result.textContent =
+  `Database FC26 berhasil dimuat: ${window.clubDatabase.fc26.length} klub.`;
 
   } catch (error) {
     console.error("Gagal memuat database FC26:", error);
     console.log("Menggunakan database FC26 lokal.");
+    result.textContent =
+  "API tidak dapat dimuat. Menggunakan database lokal.";
   }
 }
 
