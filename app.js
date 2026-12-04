@@ -81,12 +81,34 @@ const oldClubs = window.clubDatabase?.fc26 || [];
 result.textContent =
   `Database lokal: ${oldClubs.length} klub | ` +
   `Logo Arsenal: ${arsenalTest?.logo ? "ADA" : "TIDAK ADA"}`;
-    const logoMap = new Map(
-      oldClubs.map(club => [
-        club.name.toLowerCase(),
-        club.logo
-      ])
-    );
+    const normalizeClubName = name =>
+  name.toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/^(fc|afc)\s+/, "")
+    .replace(/\s+(fc|cf)$/, "")
+    .replace(/[^a-z0-9]/g, "");
+
+const logoMap = new Map(
+  oldClubs.map(club => [
+    normalizeClubName(club.name),
+    club.logo
+  ])
+);
+
+const aliases = {
+  "parissg": "Paris Saint-Germain",
+  "bayernmunchen": "Bayern Munich",
+  "manutd": "Manchester United"
+};
+
+Object.entries(aliases).forEach(([alias, original]) => {
+  const logo = logoMap.get(normalizeClubName(original));
+
+  if (logo) {
+    logoMap.set(alias, logo);
+  }
+});
 
     window.clubDatabase.fc26 = [...new Set(names)].map(name => ({
       name,
