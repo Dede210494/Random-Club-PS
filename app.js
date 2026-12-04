@@ -38,18 +38,67 @@ function escapeHTML(value) {
 }
 
 function renderClub(club) {
-  return `
-    <span class="club-display">
-      <img
+  const logo = club.logo
+    ? `<img
         class="club-logo"
         src="${escapeHTML(club.logo)}"
         alt="${escapeHTML(club.name)}"
         loading="lazy"
-      >
+        onerror="this.style.display='none'"
+      >`
+    : `<span class="club-logo-fallback">⚽</span>`;
+
+  return `
+    <span class="club-display">
+      ${logo}
       <span>${escapeHTML(club.name)}</span>
     </span>
   `;
 }
+
+async function loadFC26Database() {
+  const oldClubs = window.clubDatabase?.fc26 || [];
+
+  try {
+    const response = await fetch(
+      "https://api.msmc.cc/api/eafc/clubs?gender=m&game=fc26"
+    );
+
+    if (!response.ok) {
+      throw new Error("API tidak merespons");
+    }
+
+    const names = await response.json();
+
+    if (!Array.isArray(names)) {
+      throw new Error("Format database tidak sesuai");
+    }
+
+    const logoMap = new Map(
+      oldClubs.map(club => [
+        club.name.toLowerCase(),
+        club.logo
+      ])
+    );
+
+    window.clubDatabase.fc26 = [...new Set(names)].map(name => ({
+      name,
+      logo: logoMap.get(name.toLowerCase()) || ""
+    }));
+
+    console.log(
+      "Database FC26 berhasil dimuat:",
+      window.clubDatabase.fc26.length,
+      "klub"
+    );
+
+  } catch (error) {
+    console.error("Gagal memuat database FC26:", error);
+    console.log("Menggunakan database FC26 lokal.");
+  }
+}
+
+loadFC26Database();
 
 // PENGACAK KLUB
 randomBtn.addEventListener("click", () => {
