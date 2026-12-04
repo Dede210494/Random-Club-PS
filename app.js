@@ -57,7 +57,6 @@ function renderClub(club) {
 }
 
 async function loadFC26Database() {
-  const oldClubs = window.clubDatabase?.fc26 || [];
 
   try {
     const response = await fetch(
@@ -74,6 +73,8 @@ async function loadFC26Database() {
       throw new Error("Format database tidak sesuai");
     }
 
+const oldClubs = window.clubDatabase?.fc26 || [];
+    
     const logoMap = new Map(
       oldClubs.map(club => [
         club.name.toLowerCase(),
