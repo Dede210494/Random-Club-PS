@@ -95,6 +95,29 @@ const logoMap = new Map(
     club.logo
   ])
 );
+    
+try {
+  const responseLogo = await fetch(
+    "https://raw.githubusercontent.com/hixcoder/football-teams-flags/refs/heads/main/football_teams.json"
+  );
+
+  if (responseLogo.ok) {
+    const extraLogos = await responseLogo.json();
+
+    extraLogos.forEach(club => {
+      if (club.name && club.logoUrl) {
+        logoMap.set(
+          normalizeClubName(club.name),
+          club.logoUrl
+        );
+      }
+    });
+
+    console.log("Database logo tambahan berhasil dimuat");
+  }
+} catch (error) {
+  console.log("Gagal memuat database logo tambahan:", error);
+}
 
 const aliases = {
   "parissg": "Paris Saint-Germain",
