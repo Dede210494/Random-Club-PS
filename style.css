@@ -5,54 +5,76 @@
 
 body {
   margin: 0;
+  padding: 16px;
   font-family: Arial, sans-serif;
   background: #f3f6fb;
   color: #172033;
 }
 
 .container {
-  max-width: 500px;
-  margin: 50px auto;
-  padding: 25px;
-  background: white;
-  border-radius: 18px;
-  box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+  max-width: 850px;
+  margin: 20px auto;
+}
+
+header {
   text-align: center;
+  margin-bottom: 25px;
 }
 
 h1 {
   color: #2457d6;
+  margin-bottom: 5px;
+}
+
+h2 {
+  font-size: 19px;
+  color: #2457d6;
+}
+
+h3 {
+  font-size: 16px;
 }
 
 p {
   color: #64748b;
 }
 
+.panel {
+  background: white;
+  padding: 20px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.05);
+}
+
 label {
   display: block;
   text-align: left;
-  margin-top: 20px;
+  margin-top: 18px;
   margin-bottom: 8px;
   font-weight: bold;
 }
 
-select, button {
+select,
+input {
   width: 100%;
-  padding: 14px;
-  border-radius: 10px;
-  font-size: 16px;
-}
-
-select {
+  padding: 13px;
   border: 1px solid #d6dce8;
+  border-radius: 10px;
   background: white;
+  font-size: 15px;
+  margin-bottom: 10px;
 }
 
 button {
-  margin-top: 25px;
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
   border: none;
+  border-radius: 10px;
   background: #2457d6;
   color: white;
+  font-size: 15px;
   font-weight: bold;
   cursor: pointer;
 }
@@ -61,7 +83,88 @@ button:active {
   transform: scale(0.98);
 }
 
-#result {
-  margin-top: 25px;
+button.secondary {
+  background: #16a34a;
+}
+
+.club-card,
+.match-card,
+.history-card {
+  padding: 15px;
+  margin-top: 12px;
+  background: #f3f6fb;
+  border-radius: 12px;
+}
+
+.club-card {
+  text-align: center;
+}
+
+.club-card h2 {
+  color: #172033;
+}
+
+.score-inputs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.score-inputs input {
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+  margin: 0;
+}
+
+.score-inputs span {
+  font-weight: bold;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  width: 100%;
+}
+
+table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th,
+td {
+  padding: 11px 8px;
+  text-align: center;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+th {
+  background: #eaf0ff;
+  color: #2457d6;
+}
+
+td:nth-child(2) {
   text-align: left;
+  font-weight: bold;
+}
+
+@media (max-width: 600px) {
+  body {
+    padding: 10px;
+  }
+
+  .container {
+    margin: 5px auto;
+  }
+
+  .panel {
+    padding: 15px;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
 }
