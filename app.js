@@ -99,6 +99,49 @@ loadClubLogos();
 
 // PENGACAK KLUB
 randomBtn.addEventListener("click", () => {
+  // Turnamen 1v1: setiap pemain mendapat klub baru, dan klub itu
+  // tetap dipakai pemain yang sama di seluruh jadwal pertandingan.
+  if (tournamentMode === "1" && matches.length && tournamentGame) {
+    const game = tournamentGame;
+    const clubs = window.clubDatabase?.[game] || [];
+    const previousNames = new Set(
+      matches.flatMap(match => [
+        match.teamAClub?.name,
+        match.teamBClub?.name
+      ]).filter(Boolean)
+    );
+    const usedOutsideTournament = usedClubs[game].filter(
+      name => !previousNames.has(name)
+    );
+    const available = shuffle(
+      clubs.filter(club => !usedOutsideTournament.includes(club.name))
+    );
+
+    if (available.length < participants.length) {
+      result.textContent = "Klub tersisa tidak cukup untuk mengacak ulang semua pemain 1v1.";
+      return;
+    }
+
+    const clubByPlayer = new Map();
+    participants.forEach((name, index) => {
+      clubByPlayer.set(name, available[index]);
+    });
+
+    matches.forEach(match => {
+      match.teamAClub = clubByPlayer.get(match.teamA[0]);
+      match.teamBClub = clubByPlayer.get(match.teamB[0]);
+    });
+
+    usedClubs[game] = [
+      ...usedOutsideTournament,
+      ...available.slice(0, participants.length).map(club => club.name)
+    ];
+
+    result.innerHTML = "<p>Klub turnamen 1v1 berhasil diacak ulang. Setiap pemain memakai klub yang sama di seluruh pertandingan.</p>";
+    renderAll();
+    return;
+  }
+
   // Jika turnamen 2v2 sudah aktif, acak ulang klub pada jadwal yang sama.
   if (tournamentMode === "2" && matches.length && tournamentGame) {
     const game = tournamentGame;
