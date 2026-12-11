@@ -74,12 +74,24 @@ import {
       const wasmPath = new URL("./wasm/", document.baseURI).href;
       const modelPath = new URL("./models/face_detector.tflite", document.baseURI).href;
 
+      // Ambil model sebagai byte lokal agar WebView tidak bergantung pada
+      // pemuatan modelAssetPath internal yang dapat gagal pada file APK.
+      const modelResponse = await fetch(modelPath);
+      if (!modelResponse.ok) {
+        throw new Error("Model wajah tidak ditemukan (" + modelResponse.status + "): " + modelPath);
+      }
+
+      const modelBuffer = await modelResponse.arrayBuffer();
+      if (modelBuffer.byteLength < 100000) {
+        throw new Error("File model wajah tidak lengkap (" + modelBuffer.byteLength + " byte).");
+      }
+
       const vision = await FilesetResolver.forVisionTasks(wasmPath);
-      const detector = await FaceDetector.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath: modelPath,
-          delegate: "CPU"
-        },
+      const detector = await FaceDetector.createFromModelBuffer(
+        vision,
+        new Uint8Array(modelBuffer)
+      );
+      await detector.setOptions({
         runningMode: "VIDEO",
         minDetectionConfidence: 0.5
       });
@@ -218,7 +230,8 @@ import {
           faceDetector = null;
           hideBadge();
           if (cameraStream) {
-            setStatus("Kamera tetap aktif, tetapi file deteksi wajah gagal dimuat. Coba build APK terbaru.", true);
+            const detail = error && error.message ? error.message : String(error);
+            setStatus("Kamera aktif, deteksi gagal: " + detail, true);
           }
         });
     } catch (error) {
