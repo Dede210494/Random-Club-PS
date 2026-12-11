@@ -1,80 +1,43 @@
-
 window.clubDatabase = {
   fc26: [
-    {
-      name: "Real Madrid",
-      logo: "https://assets.football-logos.cc/logos/spain/1500x1500/real-madrid.e34f5ba5.png"
-    },
-    {
-      name: "Barcelona",
-      logo: "https://assets.football-logos.cc/logos/spain/1500x1500/barcelona.8e8b43a3.png"
-    },
-    {
-      name: "Manchester City",
-      logo: "https://assets.football-logos.cc/logos/england/1500x1500/manchester-city.8d2b6688.png"
-    },
-    {
-      name: "Manchester United",
-      logo: "https://assets.football-logos.cc/logos/england/1500x1500/manchester-united.104c5aa9.png"
-    },
-    {
-      name: "Liverpool",
-      logo: "https://assets.football-logos.cc/logos/england/1500x1500/liverpool.d03fd250.png"
-    },
-    {
-      name: "Arsenal",
-      logo: "https://assets.football-logos.cc/logos/england/1500x1500/arsenal.d4144b2a.png"
-    },
-    {
-      name: "Chelsea",
-      logo: "https://assets.football-logos.cc/logos/england/1500x1500/chelsea.450170ff.png"
-    },
-    {
-      name: "Bayern Munich",
-      logo: "https://assets.football-logos.cc/logos/germany/1500x1500/bayern-munchen.1eac18e8.png"
-    },
-    {
-      name: "Paris Saint-Germain",
-      logo: "https://assets.football-logos.cc/logos/france/1500x1500/paris-saint-germain.976d063a.png"
-    },
-    {
-      name: "Juventus",
-      logo: "https://assets.football-logos.cc/logos/italy/1500x1500/juventus.309408e0.png"
-    }
+    ["Real Madrid", "spain"], ["Barcelona", "spain"], ["Atletico Madrid", "spain"],
+    ["Manchester City", "england"], ["Manchester United", "england"], ["Liverpool", "england"],
+    ["Arsenal", "england"], ["Chelsea", "england"], ["Tottenham Hotspur", "england"],
+    ["Newcastle United", "england"], ["Aston Villa", "england"], ["Borussia Dortmund", "germany"],
+    ["Bayern Munich", "germany"], ["Bayer Leverkusen", "germany"], ["RB Leipzig", "germany"],
+    ["Inter Milan", "italy"], ["AC Milan", "italy"], ["Juventus", "italy"], ["Napoli", "italy"],
+    ["AS Roma", "italy"], ["Atalanta", "italy"], ["Paris Saint-Germain", "france"],
+    ["Marseille", "france"], ["Lyon", "france"], ["Monaco", "france"],
+    ["Ajax", "netherlands"], ["PSV Eindhoven", "netherlands"], ["Feyenoord", "netherlands"],
+    ["Benfica", "portugal"], ["Porto", "portugal"], ["Sporting CP", "portugal"],
+    ["Celtic", "scotland"], ["Rangers", "scotland"], ["Galatasaray", "turkey"],
+    ["Fenerbahce", "turkey"], ["Besiktas", "turkey"], ["Sevilla", "spain"],
+    ["Real Sociedad", "spain"], ["Valencia", "spain"], ["Villarreal", "spain"],
+    ["West Ham United", "england"], ["Everton", "england"], ["Leicester City", "england"],
+    ["Wolverhampton Wanderers", "england"], ["Eintracht Frankfurt", "germany"],
+    ["VfB Stuttgart", "germany"], ["Lazio", "italy"], ["Fiorentina", "italy"],
+    ["Real Betis", "spain"], ["Athletic Club", "spain"], ["Girona", "spain"]
   ],
-
   efootball: [
-    {
-      name: "Real Madrid",
-      logo: "https://assets.football-logos.cc/logos/spain/1500x1500/real-madrid.e34f5ba5.png"
-    },
-    {
-      name: "Barcelona",
-      logo: "https://assets.football-logos.cc/logos/spain/1500x1500/barcelona.8e8b43a3.png"
-    },
-    {
-      name: "Manchester City",
-      logo: "https://assets.football-logos.cc/logos/england/1500x1500/manchester-city.8d2b6688.png"
-    },
-    {
-      name: "Manchester United",
-      logo: "https://assets.football-logos.cc/logos/england/1500x1500/manchester-united.104c5aa9.png"
-    },
-    {
-      name: "Arsenal",
-      logo: "https://assets.football-logos.cc/logos/england/1500x1500/arsenal.d4144b2a.png"
-    },
-    {
-      name: "Bayern Munich",
-      logo: "https://assets.football-logos.cc/logos/germany/1500x1500/bayern-munchen.1eac18e8.png"
-    },
-    {
-      name: "Inter Milan",
-      logo: "https://assets.football-logos.cc/logos/italy/1500x1500/inter.d4ebfb95.png"
-    },
-    {
-      name: "AC Milan",
-      logo: "https://assets.football-logos.cc/logos/italy/1500x1500/milan.6b4c62be.png"
-    }
+    ["Barcelona", "spain"], ["Real Madrid", "spain"], ["Atletico Madrid", "spain"],
+    ["Manchester United", "england"], ["Manchester City", "england"], ["Arsenal", "england"],
+    ["Liverpool", "england"], ["Chelsea", "england"], ["Tottenham Hotspur", "england"],
+    ["Bayern Munich", "germany"], ["Borussia Dortmund", "germany"], ["Inter Milan", "italy"],
+    ["AC Milan", "italy"], ["Juventus", "italy"], ["Napoli", "italy"], ["AS Roma", "italy"],
+    ["Paris Saint-Germain", "france"], ["Monaco", "france"], ["Marseille", "france"],
+    ["Ajax", "netherlands"], ["PSV Eindhoven", "netherlands"], ["Feyenoord", "netherlands"],
+    ["Benfica", "portugal"], ["Porto", "portugal"], ["Sporting CP", "portugal"],
+    ["Celtic", "scotland"], ["Rangers", "scotland"], ["Galatasaray", "turkey"],
+    ["Fenerbahce", "turkey"], ["Boca Juniors", "argentina"], ["River Plate", "argentina"],
+    ["Flamengo", "brazil"], ["Corinthians", "brazil"], ["Sao Paulo", "brazil"],
+    ["Palmeiras", "brazil"], ["Santos", "brazil"], ["Al Nassr", "saudi-arabia"],
+    ["Al Hilal", "saudi-arabia"], ["Al Ittihad", "saudi-arabia"], ["Al Ahli", "saudi-arabia"],
+    ["Urawa Red Diamonds", "japan"], ["Kashima Antlers", "japan"], ["Suwon Samsung Bluewings", "south-korea"],
+    ["Club America", "mexico"], ["Chivas Guadalajara", "mexico"], ["Inter Miami", "usa"]
   ]
-};
+}.fc26 && (() => {
+  const entries = window.clubDatabase;
+  Object.keys(entries).forEach(game => {
+    entries[game] = entries[game].map(([name]) => ({ name, logo: "" }));
+  });
+})();
