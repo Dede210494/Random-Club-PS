@@ -88,7 +88,9 @@ import {
     detectorLoading = (async () => {
       setStatus("Menyiapkan mesin deteksi wajah lokal...", true);
 
-      const wasmPath = new URL("./wasm/", document.baseURI).href;
+      // FilesetResolver menambahkan "/" sendiri sebelum nama file WASM.
+      // Jangan kirim basePath dengan trailing slash, karena akan menjadi //vision_wasm_internal.js.
+      const wasmPath = new URL("./wasm/", document.baseURI).href.replace(/\/+$/, "");
       const modelPath = new URL("./models/face_detector.tflite", document.baseURI).href;
 
       // Ambil model sebagai byte lokal agar WebView tidak bergantung pada
