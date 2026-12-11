@@ -17,6 +17,7 @@ let usedClubs = { fc26: [], efootball: [] };
 let matches = [];
 let participants = [];
 let tournamentMode = "1";
+let tournamentGame = null;
 
 function shuffle(array) {
   const items = [...array];
@@ -98,6 +99,49 @@ loadClubLogos();
 
 // PENGACAK KLUB
 randomBtn.addEventListener("click", () => {
+  // Jika turnamen 2v2 sudah aktif, acak ulang klub pada jadwal yang sama.
+  if (tournamentMode === "2" && matches.length && tournamentGame) {
+    const game = tournamentGame;
+    const clubs = window.clubDatabase?.[game] || [];
+    const previousNames = new Set(
+      matches.flatMap(match => [
+        match.teamAClub?.name,
+        match.teamBClub?.name
+      ]).filter(Boolean)
+    );
+
+    // Lepaskan klub lama dari turnamen, tetapi pertahankan klub
+    // yang sudah dipakai oleh pengacakan biasa di sesi ini.
+    const usedOutsideTournament = usedClubs[game].filter(
+      name => !previousNames.has(name)
+    );
+    const available = shuffle(
+      clubs.filter(club => !usedOutsideTournament.includes(club.name))
+    );
+    const needed = matches.length * 2;
+
+    if (available.length < needed) {
+      result.textContent = "Klub tidak cukup untuk mengacak ulang seluruh pertandingan 2v2.";
+      return;
+    }
+
+    let index = 0;
+    matches.forEach(match => {
+      match.teamAClub = available[index++];
+      match.teamBClub = available[index++];
+    });
+
+    usedClubs[game] = [
+      ...usedOutsideTournament,
+      ...available.slice(0, needed).map(club => club.name)
+    ];
+
+    result.innerHTML = "<p>Klub turnamen 2v2 berhasil diacak ulang. Pasangan pemain dan jadwal tetap.</p>";
+    renderAll();
+    return;
+  }
+
+  // Pengacakan biasa di luar turnamen tetap menggunakan alur lama.
   const game = gameSelect.value;
   const count = Number(playersSelect.value);
   const clubs = window.clubDatabase?.[game];
@@ -276,6 +320,7 @@ startTournament.addEventListener("click", () => {
 
 participants = names;
 tournamentMode = mode;
+tournamentGame = game;
 matches = newMatches;
   
   tournamentResult.innerHTML = `
