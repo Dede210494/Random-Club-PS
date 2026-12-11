@@ -25,6 +25,9 @@ import {
   let lastVideoTime = -1;
   let detectorLoading = null;
   let lastStatusUpdate = 0;
+  let spinTimer = null;
+  let isSpinning = false;
+  let autoSpinStarted = false;
 
   function setStatus(message, force = false) {
     const now = Date.now();
@@ -79,6 +82,56 @@ import {
       setStatus("Klub dipilih: " + selectedClub.name + ". Menunggu deteksi wajah.", true);
     }
     return true;
+  }
+
+  function startRoulette() {
+    const clubs = availableClubs();
+    if (!clubs.length || isSpinning) return;
+
+    isSpinning = true;
+    let elapsed = 0;
+    let step = 55;
+    let index = Math.floor(Math.random() * clubs.length);
+    badge.hidden = false;
+    badge.classList.add("is-spinning");
+    changeButton.disabled = true;
+
+    function tick() {
+      if (!cameraStream) {
+        isSpinning = false;
+        badge.classList.remove("is-spinning");
+        changeButton.disabled = false;
+        return;
+      }
+
+      index = (index + 1 + Math.floor(Math.random() * 5)) % clubs.length;
+      selectedClub = clubs[index];
+      badgeLogo.src = selectedClub.logo;
+      badgeLogo.alt = "Logo " + selectedClub.name;
+      badgeName.textContent = selectedClub.name;
+      elapsed += step;
+
+      if (elapsed >= 3000) {
+        selectedClub = clubs[Math.floor(Math.random() * clubs.length)];
+        badgeLogo.src = selectedClub.logo;
+        badgeLogo.alt = "Logo " + selectedClub.name;
+        badgeName.textContent = selectedClub.name;
+        badge.classList.remove("is-spinning");
+        isSpinning = false;
+        spinTimer = null;
+        changeButton.disabled = false;
+        setStatus("Hasil filter: " + selectedClub.name, true);
+        return;
+      }
+
+      step = elapsed > 2100 ? Math.min(420, step + 75) :
+        elapsed > 1300 ? Math.min(220, step + 28) :
+        Math.min(100, step + 5);
+      spinTimer = setTimeout(tick, step);
+    }
+
+    setStatus("Filter klub sedang mengacak...", true);
+    tick();
   }
 
   async function loadFaceDetector() {
@@ -184,8 +237,12 @@ import {
             return currentArea > bestArea ? current : best;
           });
 
+          if (!autoSpinStarted) {
+            autoSpinStarted = true;
+            startRoulette();
+          }
           if (selectedClub) updateBadgePosition(largest);
-          setStatus("Wajah terdeteksi. Filter " + (selectedClub ? selectedClub.name : "klub") + " aktif.");
+          if (!isSpinning) setStatus("Wajah terdeteksi. Filter " + (selectedClub ? selectedClub.name : "klub") + " aktif.");
         }
       } catch (error) {
         console.error("Deteksi wajah gagal:", error);
@@ -234,6 +291,7 @@ import {
       stopButton.disabled = false;
       changeButton.disabled = false;
       chooseClub();
+      autoSpinStarted = false;
       setStatus("Kamera aktif. Menyiapkan deteksi wajah...", true);
 
       // Mesin deteksi memakai berkas lokal di APK, bukan CDN saat aplikasi berjalan.
@@ -283,6 +341,11 @@ import {
     video.srcObject = null;
     preview.classList.remove("is-active");
     placeholder.hidden = false;
+    if (spinTimer !== null) clearTimeout(spinTimer);
+    spinTimer = null;
+    isSpinning = false;
+    autoSpinStarted = false;
+    badge.classList.remove("is-spinning");
     hideBadge();
     changeButton.disabled = true;
     stopButton.disabled = true;
@@ -290,7 +353,7 @@ import {
   }
 
   startButton.addEventListener("click", startCamera);
-  changeButton.addEventListener("click", chooseClub);
+  changeButton.addEventListener("click", startRoulette);
   stopButton.addEventListener("click", stopCamera);
 
   gameSelect.addEventListener("change", () => {
