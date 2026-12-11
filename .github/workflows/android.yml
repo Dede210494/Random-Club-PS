@@ -1,4 +1,3 @@
-
 name: Build Random Club PS Android
 
 on:
@@ -34,6 +33,18 @@ jobs:
 
       - name: Create Android project
         run: npx cap add android
+
+      - name: Add camera permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.CAMERA" />'
+          if "android.permission.CAMERA" not in text:
+              text = text.replace("    <application", permission + "\n    <application", 1)
+              manifest.write_text(text)
+          PY
 
       - name: Sync Android
         run: npx cap sync android

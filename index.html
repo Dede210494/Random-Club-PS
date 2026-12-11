@@ -1,9 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
   <title>Random Club PS</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -16,13 +16,11 @@
 
     <section class="panel">
       <h2>Pengaturan Game</h2>
-
       <label for="game">Pilih Game</label>
       <select id="game">
         <option value="fc26">EA Sports FC 26</option>
         <option value="efootball">eFootball</option>
       </select>
-
       <label for="players">Jumlah Pemain</label>
       <select id="players">
         <option value="2">2 Pemain</option>
@@ -36,26 +34,45 @@
 
     <section class="panel">
       <h2>Turnamen</h2>
-
       <label for="mode">Format Pertandingan</label>
       <select id="mode">
         <option value="1">1 vs 1</option>
         <option value="2">2 vs 2</option>
       </select>
-
       <div id="nameInputs"></div>
-
       <button id="startTournament">BUAT TURNAMEN</button>
       <div id="tournamentResult"></div>
     </section>
 
     <section class="panel">
       <h2>Pengacak Klub</h2>
-
       <button id="randomBtn">ACAK KLUB</button>
       <button id="resetBtn" class="secondary">MULAI SESI BARU</button>
-
       <div id="result"></div>
+    </section>
+
+    <section class="panel camera-panel">
+      <h2>Filter Kamera Klub</h2>
+      <p class="camera-intro">Aktifkan kamera depan. Logo klub akan mengikuti posisi wajah yang terdeteksi.</p>
+      <div class="camera-preview" id="cameraPreview">
+        <video id="cameraVideo" autoplay muted playsinline></video>
+        <div class="camera-placeholder" id="cameraPlaceholder">
+          <span class="camera-placeholder-icon">⚽</span>
+          <strong>Pratinjau kamera</strong>
+          <span>Tekan tombol Aktifkan Kamera untuk mulai.</span>
+        </div>
+        <div class="face-club-badge" id="faceClubBadge" hidden>
+          <img id="faceClubLogo" alt="Logo klub">
+          <span id="faceClubName"></span>
+        </div>
+      </div>
+      <p class="camera-status" id="cameraStatus" role="status" aria-live="polite">Kamera belum aktif. Izin kamera hanya diminta setelah tombol ditekan.</p>
+      <div class="camera-actions">
+        <button id="startCameraBtn" type="button">AKTIFKAN KAMERA</button>
+        <button id="changeFilterBtn" type="button" class="secondary" disabled>GANTI KLUB</button>
+        <button id="stopCameraBtn" type="button" class="danger" disabled>MATIKAN KAMERA</button>
+      </div>
+      <p class="camera-note">Deteksi wajah diproses di perangkat. Video tidak direkam atau dikirim ke server oleh fitur ini. Koneksi internet diperlukan untuk memuat mesin deteksi dan model wajah saat pertama digunakan.</p>
     </section>
 
     <section class="panel">
@@ -73,8 +90,8 @@
       <div id="history"></div>
     </section>
   </main>
-
   <script src="data/clubs.js"></script>
   <script src="app.js"></script>
+  <script src="face-filter.js"></script>
 </body>
 </html>

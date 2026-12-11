@@ -1,11 +1,10 @@
-
 {
   "name": "random-club-ps",
-  "version": "1.0.0",
-  "description": "Random Club PS Android App",
+  "version": "1.1.0",
+  "description": "Random Club PS Android App with face-tracked football club filter",
   "private": true,
   "scripts": {
-    "build": "mkdir -p www && cp index.html app.js style.css www/ && mkdir -p www/data && cp data/clubs.js data/clubs.json www/data/"
+    "build": "mkdir -p www && cp index.html app.js face-filter.js style.css www/ && mkdir -p www/data && cp data/clubs.js data/clubs.json www/data/"
   },
   "dependencies": {
     "@capacitor/android": "6.1.2",
