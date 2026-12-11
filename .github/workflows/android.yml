@@ -25,6 +25,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install dependencies
         run: npm install
 
@@ -49,11 +52,32 @@ jobs:
       - name: Sync Android
         run: npx cap sync android
 
+      - name: Use Google-hosted Maven Central mirror
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }'
+          changed = []
+          for file in Path("android").rglob("*.gradle"):
+              original = file.read_text()
+              updated = re.sub(
+                  r'(?m)^(\s*)mavenCentral\(\)\s*$',
+                  lambda match: match.group(1) + mirror + "\n" + match.group(1) + "mavenCentral()",
+                  original
+              )
+              if updated != original:
+                  file.write_text(updated)
+                  changed.append(str(file))
+          print("Mirror added to:", ", ".join(changed) if changed else "no mavenCentral() declarations found")
+          PY
+
       - name: Build APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
