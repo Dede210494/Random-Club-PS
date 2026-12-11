@@ -200,7 +200,6 @@ function assignClubsToMatches(matchList, game) {
   const clubs = window.clubDatabase?.[game] || [];
   const available = shuffle(clubs.filter(club => !usedClubs[game].includes(club.name)));
 
-  if (tournamentMode === "1") return false;
 
   const needed = matchList.length * 2;
   if (available.length < needed) {
