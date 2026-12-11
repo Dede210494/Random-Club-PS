@@ -315,3 +315,18 @@ td:nth-child(2) {
     font-size: 25px;
   }
 }
+
+
+/* Animasi filter acak ala TikTok */
+.face-club-badge.is-spinning {
+  animation: club-filter-pop 0.18s ease-in-out infinite alternate;
+}
+
+.face-club-badge.is-spinning img {
+  filter: drop-shadow(0 0 12px rgba(255,255,255,0.95));
+}
+
+@keyframes club-filter-pop {
+  from { transform: translate(-50%, -100%) scale(0.92) rotate(-4deg); }
+  to { transform: translate(-50%, -100%) scale(1.08) rotate(4deg); }
+}
