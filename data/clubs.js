@@ -35,9 +35,8 @@ window.clubDatabase = {
     ["Urawa Red Diamonds", "japan"], ["Kashima Antlers", "japan"], ["Suwon Samsung Bluewings", "south-korea"],
     ["Club America", "mexico"], ["Chivas Guadalajara", "mexico"], ["Inter Miami", "usa"]
   ]
-}.fc26 && (() => {
-  const entries = window.clubDatabase;
-  Object.keys(entries).forEach(game => {
-    entries[game] = entries[game].map(([name]) => ({ name, logo: "" }));
-  });
-})();
+};
+
+Object.keys(window.clubDatabase).forEach(game => {
+  window.clubDatabase[game] = window.clubDatabase[game].map(([name]) => ({ name, logo: "" }));
+});
