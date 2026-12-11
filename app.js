@@ -219,8 +219,20 @@ randomBtn.addEventListener("click", () => {
 });
 
 resetBtn.addEventListener("click", () => {
-  usedClubs[gameSelect.value] = [];
-  result.innerHTML = "<p>Sesi baru dimulai. Semua klub tersedia.</p>";
+  const gameToReset = tournamentGame || gameSelect.value;
+  usedClubs[gameToReset] = [];
+
+  // Sesi baru juga mengakhiri turnamen aktif agar jadwal dan
+  // klasemen lama tidak tercampur dengan sesi berikutnya.
+  matches = [];
+  participants = [];
+  tournamentGame = null;
+
+  result.innerHTML = "<p>Sesi baru dimulai. Semua klub untuk game ini tersedia.</p>";
+  tournamentResult.innerHTML = "<p>Belum ada turnamen aktif.</p>";
+  schedule.innerHTML = "<p>Buat turnamen untuk melihat jadwal.</p>";
+  standings.innerHTML = "<p>Belum ada klasemen.</p>";
+  history.innerHTML = "<p>Belum ada riwayat pertandingan.</p>";
 });
 
 gameSelect.addEventListener("change", () => {
