@@ -1,3 +1,8 @@
+import {
+  FaceDetector,
+  FilesetResolver
+} from "@mediapipe/tasks-vision";
+
 (() => {
   "use strict";
 
@@ -19,10 +24,14 @@
   let selectedClub = null;
   let lastVideoTime = -1;
   let detectorLoading = null;
-  let detectorAvailable = false;
+  let lastStatusUpdate = 0;
 
-  function setStatus(message) {
-    status.textContent = message;
+  function setStatus(message, force = false) {
+    const now = Date.now();
+    if (force || now - lastStatusUpdate > 700) {
+      status.textContent = message;
+      lastStatusUpdate = now;
+    }
   }
 
   function availableClubs() {
@@ -35,8 +44,9 @@
   function chooseClub() {
     const clubs = availableClubs();
     if (!clubs.length) {
-      setStatus("Kamera aktif, tetapi database logo klub belum tersedia.");
+      selectedClub = null;
       badge.hidden = true;
+      setStatus("Database logo klub belum tersedia.", true);
       return false;
     }
 
@@ -44,12 +54,12 @@
     badgeLogo.src = selectedClub.logo;
     badgeLogo.alt = "Logo " + selectedClub.name;
     badgeName.textContent = selectedClub.name;
-    badge.hidden = false;
 
-    if (detectorAvailable) {
-      setStatus("Kamera dan filter aktif: " + selectedClub.name + ".");
-    } else if (cameraStream) {
-      setStatus("Kamera aktif. Deteksi wajah belum siap; logo sementara ditampilkan di pratinjau.");
+    if (faceDetector) {
+      setStatus("Filter aktif: " + selectedClub.name, true);
+    } else {
+      badge.hidden = true;
+      setStatus("Klub dipilih: " + selectedClub.name + ". Menunggu deteksi wajah.", true);
     }
     return true;
   }
@@ -59,22 +69,22 @@
     if (detectorLoading) return detectorLoading;
 
     detectorLoading = (async () => {
-      setStatus("Kamera aktif. Sedang memuat mesin deteksi wajah...");
-      const visionModule = await import(
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm"
-      );
-      const vision = await visionModule.FilesetResolver.forVisionTasks(
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"
-      );
-      const detector = await visionModule.FaceDetector.createFromOptions(vision, {
+      setStatus("Menyiapkan mesin deteksi wajah lokal...", true);
+
+      const wasmPath = new URL("./wasm/", document.baseURI).href;
+      const modelPath = new URL("./models/face_detector.tflite", document.baseURI).href;
+
+      const vision = await FilesetResolver.forVisionTasks(wasmPath);
+      const detector = await FaceDetector.createFromOptions(vision, {
         baseOptions: {
-          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite"
+          modelAssetPath: modelPath,
+          delegate: "CPU"
         },
         runningMode: "VIDEO",
-        minDetectionConfidence: 0.55
+        minDetectionConfidence: 0.5
       });
+
       faceDetector = detector;
-      detectorAvailable = true;
       return detector;
     })();
 
@@ -91,21 +101,34 @@
 
   function updateBadgePosition(detection) {
     const box = detection.boundingBox;
-    if (!box || !video.videoWidth || !video.videoHeight) {
+    const width = video.clientWidth;
+    const height = video.clientHeight;
+    const sourceWidth = video.videoWidth;
+    const sourceHeight = video.videoHeight;
+
+    if (!box || !sourceWidth || !sourceHeight || !width || !height) {
       hideBadge();
       return;
     }
 
-    const scaleX = video.clientWidth / video.videoWidth;
-    const scaleY = video.clientHeight / video.videoHeight;
-    const centerX = box.originX + box.width / 2;
-    const faceWidth = box.width * scaleX;
-    const badgeWidth = Math.max(64, Math.min(150, faceWidth * 0.9));
-    const mirroredX = video.clientWidth - centerX * scaleX;
-    const top = Math.max(8, box.originY * scaleY - 5);
+    // Samakan koordinat deteksi dengan video yang memakai object-fit: cover.
+    const scale = Math.max(width / sourceWidth, height / sourceHeight);
+    const renderedWidth = sourceWidth * scale;
+    const renderedHeight = sourceHeight * scale;
+    const cropX = (width - renderedWidth) / 2;
+    const cropY = (height - renderedHeight) / 2;
+
+    const faceCenterX = (box.originX + box.width / 2) * scale + cropX;
+    const faceTopY = box.originY * scale + cropY;
+    const faceWidth = box.width * scale;
+
+    // Pratinjau kamera depan dicerminkan secara horizontal.
+    const mirroredX = width - faceCenterX;
+    const badgeWidth = Math.max(68, Math.min(145, faceWidth * 1.05));
+    const badgeTop = Math.max(12, faceTopY - 7);
 
     badge.style.left = mirroredX + "px";
-    badge.style.top = top + "px";
+    badge.style.top = badgeTop + "px";
     badge.style.width = badgeWidth + "px";
     badge.hidden = false;
   }
@@ -115,29 +138,31 @@
 
     if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
       lastVideoTime = video.currentTime;
+
       try {
         const result = faceDetector.detectForVideo(video, performance.now());
         const detections = result.detections || [];
 
         if (!detections.length) {
           hideBadge();
-          setStatus("Kamera aktif. Wajah belum terdeteksi; posisikan wajah menghadap kamera.");
+          setStatus("Kamera aktif. Wajah belum terdeteksi; hadapkan wajah ke kamera.");
         } else {
           const largest = detections.reduce((best, current) => {
             const bestArea = best.boundingBox.width * best.boundingBox.height;
             const currentArea = current.boundingBox.width * current.boundingBox.height;
             return currentArea > bestArea ? current : best;
           });
-          updateBadgePosition(largest);
+
+          if (selectedClub) updateBadgePosition(largest);
           setStatus("Wajah terdeteksi. Filter " + (selectedClub ? selectedClub.name : "klub") + " aktif.");
         }
       } catch (error) {
         console.error("Deteksi wajah gagal:", error);
-        detectorAvailable = false;
         faceDetector = null;
         if (animationId !== null) cancelAnimationFrame(animationId);
         animationId = null;
-        setStatus("Kamera tetap aktif, tetapi deteksi wajah gagal. Periksa koneksi internet lalu coba aktifkan ulang.");
+        hideBadge();
+        setStatus("Deteksi wajah berhenti. Matikan lalu aktifkan kamera untuk mencoba lagi.", true);
         return;
       }
     }
@@ -146,18 +171,21 @@
   }
 
   async function startCamera() {
-    if (cameraStream) return;
+    if (cameraStream) {
+      setStatus("Kamera sudah aktif. Matikan kamera dahulu jika ingin memulai ulang.", true);
+      return;
+    }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setStatus("Fitur kamera tidak tersedia pada WebView ini. Pastikan aplikasi memakai HTTPS atau Capacitor Android.");
+      setStatus("Fitur kamera tidak tersedia pada WebView ini.", true);
       return;
     }
 
     startButton.disabled = true;
-    setStatus("Meminta izin kamera. Pilih Izinkan jika Android menampilkan permintaan.");
+    setStatus("Meminta izin kamera...", true);
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      cameraStream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
           facingMode: { ideal: "user" },
@@ -167,67 +195,41 @@
         }
       });
 
-      cameraStream = stream;
-      video.srcObject = stream;
+      video.srcObject = cameraStream;
       preview.classList.add("is-active");
       placeholder.hidden = true;
-
-      await new Promise((resolve, reject) => {
-        if (video.readyState >= 2) {
-          resolve();
-          return;
-        }
-        const onReady = () => {
-          cleanup();
-          resolve();
-        };
-        const onError = () => {
-          cleanup();
-          reject(new Error("Video stream tidak dapat diputar."));
-        };
-        const cleanup = () => {
-          video.removeEventListener("loadeddata", onReady);
-          video.removeEventListener("error", onError);
-        };
-        video.addEventListener("loadeddata", onReady, { once: true });
-        video.addEventListener("error", onError, { once: true });
-        video.play().catch((error) => {
-          cleanup();
-          reject(error);
-        });
-      });
       await video.play();
 
       stopButton.disabled = false;
       changeButton.disabled = false;
       chooseClub();
-      setStatus("Kamera aktif. Memuat deteksi wajah di latar belakang...");
+      setStatus("Kamera aktif. Menyiapkan deteksi wajah...", true);
 
-      // Deteksi wajah tidak boleh mematikan kamera jika CDN/model gagal dimuat.
+      // Mesin deteksi memakai berkas lokal di APK, bukan CDN saat aplikasi berjalan.
       loadFaceDetector()
         .then(() => {
           if (!cameraStream) return;
-          setStatus("Kamera aktif. Posisikan wajah di tengah pratinjau.");
+          setStatus("Deteksi siap. Arahkan wajah ke kamera.", true);
           lastVideoTime = -1;
           if (animationId === null) animationId = requestAnimationFrame(detectLoop);
         })
         .catch((error) => {
-          console.error("Mesin deteksi wajah gagal dimuat:", error);
-          detectorAvailable = false;
+          console.error("Gagal memuat deteksi wajah lokal:", error);
           faceDetector = null;
+          hideBadge();
           if (cameraStream) {
-            setStatus("Kamera tetap aktif, tetapi mesin deteksi wajah gagal dimuat. Periksa koneksi internet; kamera tidak dimatikan.");
+            setStatus("Kamera tetap aktif, tetapi file deteksi wajah gagal dimuat. Coba build APK terbaru.", true);
           }
         });
     } catch (error) {
       console.error("Kamera gagal diaktifkan:", error);
       stopCamera();
       if (error && (error.name === "NotAllowedError" || error.name === "PermissionDeniedError" || error.name === "SecurityError")) {
-        setStatus("Izin kamera ditolak atau diblokir. Aktifkan izin Kamera untuk Random Club PS di pengaturan Android.");
+        setStatus("Izin kamera ditolak. Aktifkan izin Kamera di pengaturan Android.", true);
       } else if (error && error.name === "NotFoundError") {
-        setStatus("Kamera depan tidak ditemukan pada perangkat ini.");
+        setStatus("Kamera depan tidak ditemukan.", true);
       } else {
-        setStatus("Kamera gagal dibuka: " + (error.message || error.name || "kesalahan tidak diketahui"));
+        setStatus("Kamera gagal dibuka: " + (error.message || error.name || "kesalahan tidak diketahui"), true);
       }
     } finally {
       startButton.disabled = false;
@@ -252,7 +254,7 @@
     hideBadge();
     changeButton.disabled = true;
     stopButton.disabled = true;
-    setStatus("Kamera mati. Video tidak sedang digunakan.");
+    setStatus("Kamera mati. Video tidak sedang digunakan.", true);
   }
 
   startButton.addEventListener("click", startCamera);
