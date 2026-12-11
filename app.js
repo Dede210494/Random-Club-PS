@@ -56,105 +56,45 @@ function renderClub(club) {
   `;
 }
 
-async function loadFC26Database() {
+async function loadClubLogos() {
+  const normalize = name => String(name).toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/^(fc|afc)\\s+/, "").replace(/\\s+(fc|cf)$/, "")
+    .replace(/[^a-z0-9]/g, "");
 
   try {
     const response = await fetch(
-      "https://api.msmc.cc/api/eafc/clubs?gender=m&game=fc26"
+      "https://raw.githubusercontent.com/hixcoder/football-teams-flags/refs/heads/main/football_teams.json"
     );
-
-    if (!response.ok) {
-      throw new Error("API tidak merespons");
-    }
-
-    const names = await response.json();
-
-    if (!Array.isArray(names)) {
-      throw new Error("Format database tidak sesuai");
-    }
-
-const oldClubs = window.clubDatabase?.fc26 || [];
-    const arsenalTest = oldClubs.find(
-  club => club.name.toLowerCase() === "arsenal"
-);
-
-result.textContent =
-  `Database lokal: ${oldClubs.length} klub | ` +
-  `Logo Arsenal: ${arsenalTest?.logo ? "ADA" : "TIDAK ADA"}`;
-    const normalizeClubName = name =>
-  name.toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/^(fc|afc)\s+/, "")
-    .replace(/\s+(fc|cf)$/, "")
-    .replace(/[^a-z0-9]/g, "");
-
-const logoMap = new Map(
-  oldClubs.map(club => [
-    normalizeClubName(club.name),
-    club.logo
-  ])
-);
-    
-try {
-  const responseLogo = await fetch(
-    "https://raw.githubusercontent.com/hixcoder/football-teams-flags/refs/heads/main/football_teams.json"
-  );
-
-  if (responseLogo.ok) {
-    const extraLogos = await responseLogo.json();
-
-    extraLogos.forEach(club => {
-      if (club.name && club.logoUrl) {
-        logoMap.set(
-          normalizeClubName(club.name),
-          club.logoUrl
-        );
-      }
+    if (!response.ok) throw new Error("Sumber logo tidak tersedia");
+    const items = await response.json();
+    const logoMap = new Map();
+    items.forEach(item => {
+      if (item.name && item.logoUrl) logoMap.set(normalize(item.name), item.logoUrl);
     });
 
-    console.log("Database logo tambahan berhasil dimuat");
-  }
-} catch (error) {
-  console.log("Gagal memuat database logo tambahan:", error);
-}
+    const aliases = {
+      "parissaintgermain": ["parissg", "psg"],
+      "bayernmunich": ["bayernmunchen"],
+      "manchesterunited": ["manutd"],
+      "intermilan": ["internazionale"]
+    };
+    Object.entries(aliases).forEach(([key, values]) => {
+      const logo = logoMap.get(key);
+      if (logo) values.forEach(alias => logoMap.set(alias, logo));
+    });
 
-const aliases = {
-  "parissg": "Paris Saint-Germain",
-  "bayernmunchen": "Bayern Munich",
-  "manutd": "Manchester United"
-};
-
-Object.entries(aliases).forEach(([alias, original]) => {
-  const logo = logoMap.get(normalizeClubName(original));
-
-  if (logo) {
-    logoMap.set(alias, logo);
-  }
-});
-
-    window.clubDatabase.fc26 = [...new Set(names)].map(name => ({
-      name,
-      logo: logoMap.get(name.toLowerCase()) || ""
-    }));
-
-    console.log(
-      "Database FC26 berhasil dimuat:",
-      window.clubDatabase.fc26.length,
-      "klub"
-    );
-    result.textContent =
-  `Database FC26 berhasil dimuat: ${window.clubDatabase.fc26.length} klub.`;
-
+    Object.values(window.clubDatabase).forEach(list => {
+      list.forEach(club => {
+        club.logo = logoMap.get(normalize(club.name)) || "";
+      });
+    });
+    console.log("Logo klub terkenal selesai dipetakan.");
   } catch (error) {
-    console.error("Gagal memuat database FC26:", error);
-    console.log("Menggunakan database FC26 lokal.");
-    result.textContent =
-  "API tidak dapat dimuat. Menggunakan database lokal.";
+    console.warn("Logo online gagal dimuat; nama klub tetap tersedia:", error);
   }
 }
-
-loadFC26Database();
+loadClubLogos();
 
 // PENGACAK KLUB
 randomBtn.addEventListener("click", () => {
@@ -257,35 +197,45 @@ function createMatches(names, mode) {
 
 
 function assignClubsToMatches(matchList, game) {
-  const clubs = window.clubDatabase?.[game];
+  const clubs = window.clubDatabase?.[game] || [];
+  const available = shuffle(clubs.filter(club => !usedClubs[game].includes(club.name)));
 
-  if (!clubs || !clubs.length) {
-    return false;
-  }
-
-  const available = shuffle(
-    clubs.filter(club =>
-      !usedClubs[game].includes(club.name)
-    )
-  );
+  if (tournamentMode === "1") return false;
 
   const needed = matchList.length * 2;
-
   if (available.length < needed) {
-    alert("Klub tidak cukup untuk seluruh pertandingan.");
+    alert("Klub tersisa tidak cukup untuk semua pertandingan. Mulai sesi baru atau pilih game lain.");
     return false;
   }
 
   let index = 0;
-
   matchList.forEach(match => {
     match.teamAClub = available[index++];
     match.teamBClub = available[index++];
+    usedClubs[game].push(match.teamAClub.name, match.teamBClub.name);
+  });
+  return true;
+}
 
-    usedClubs[game].push(match.teamAClub.name);
-    usedClubs[game].push(match.teamBClub.name);
+function assignFixedClubsToPlayers(matchList, names, game) {
+  const clubs = window.clubDatabase?.[game] || [];
+  const available = shuffle(clubs.filter(club => !usedClubs[game].includes(club.name)));
+
+  if (available.length < names.length) {
+    alert("Klub terkenal yang tersisa tidak cukup untuk semua pemain. Mulai sesi baru.");
+    return false;
+  }
+
+  const clubByPlayer = new Map();
+  names.forEach((name, index) => {
+    clubByPlayer.set(name, available[index]);
+    usedClubs[game].push(available[index].name);
   });
 
+  matchList.forEach(match => {
+    match.teamAClub = clubByPlayer.get(match.teamA[0]);
+    match.teamBClub = clubByPlayer.get(match.teamB[0]);
+  });
   return true;
 }
 
@@ -318,11 +268,12 @@ startTournament.addEventListener("click", () => {
 
   const newMatches = createMatches(names, mode);
 
-if (mode === "2") {
-  if (!assignClubsToMatches(newMatches, gameSelect.value)) {
-    return;
+  const game = gameSelect.value;
+  if (mode === "1") {
+    if (!assignFixedClubsToPlayers(newMatches, names, game)) return;
+  } else {
+    if (!assignClubsToMatches(newMatches, game)) return;
   }
-}
 
 participants = names;
 tournamentMode = mode;
