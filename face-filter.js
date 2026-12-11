@@ -34,6 +34,23 @@ import {
     }
   }
 
+  function describeLoadError(error) {
+    if (!error) return "Penyebab tidak tersedia";
+    if (error instanceof Error) return error.message || error.name;
+    // MediaPipe/WebAssembly kadang menolak Promise dengan Event, bukan Error.
+    const parts = [];
+    if (error.type) parts.push("event=" + error.type);
+    if (error.message) parts.push("pesan=" + error.message);
+    const target = error.target || error.currentTarget;
+    if (target) {
+      const source = target.src || target.href || target.currentSrc;
+      if (source) parts.push("file=" + source);
+      if (target.tagName) parts.push("elemen=" + target.tagName);
+    }
+    if (error.error && error.error.message) parts.push("detail=" + error.error.message);
+    return parts.length ? parts.join(" | ") : Object.prototype.toString.call(error);
+  }
+
   function availableClubs() {
     const database = window.clubDatabase || {};
     return (database[gameSelect.value] || []).filter(
@@ -230,7 +247,7 @@ import {
           faceDetector = null;
           hideBadge();
           if (cameraStream) {
-            const detail = error && error.message ? error.message : String(error);
+            const detail = describeLoadError(error);
             setStatus("Kamera aktif, deteksi gagal: " + detail, true);
           }
         });
