@@ -4,7 +4,7 @@
   "description": "Random Club PS Android App with local face tracking filter",
   "private": true,
   "scripts": {
-    "build": "mkdir -p www www/data www/wasm www/models && cp index.html app.js style.css www/ && cp data/clubs.js data/clubs.json www/data/ && cp -R node_modules/@mediapipe/tasks-vision/wasm/. www/wasm/ && npx esbuild face-filter.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/face-filter.bundle.js && curl -L --fail --retry 3 https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/face_detector.tflite -o www/models/face_detector.tflite"
+    "build": "mkdir -p www www/data www/wasm www/models && cp index.html app.js style.css www/ && cp data/clubs.js data/clubs.json www/data/ && cp -R node_modules/@mediapipe/tasks-vision/wasm/. www/wasm/ && npx esbuild face-filter.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/face-filter.bundle.js && curl -L --fail --retry 3 https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite -o www/models/face_detector.tflite"
   },
   "dependencies": {
     "@capacitor/android": "6.1.2",
