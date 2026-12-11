@@ -19,6 +19,7 @@
   let selectedClub = null;
   let lastVideoTime = -1;
   let detectorLoading = null;
+  let detectorAvailable = false;
 
   function setStatus(message) {
     status.textContent = message;
@@ -26,14 +27,15 @@
 
   function availableClubs() {
     const database = window.clubDatabase || {};
-    const clubs = database[gameSelect.value] || [];
-    return clubs.filter((club) => club && club.name && club.logo);
+    return (database[gameSelect.value] || []).filter(
+      (club) => club && club.name && club.logo
+    );
   }
 
   function chooseClub() {
     const clubs = availableClubs();
     if (!clubs.length) {
-      setStatus("Logo klub belum tersedia. Periksa koneksi internet atau database klub.");
+      setStatus("Kamera aktif, tetapi database logo klub belum tersedia.");
       badge.hidden = true;
       return false;
     }
@@ -43,7 +45,12 @@
     badgeLogo.alt = "Logo " + selectedClub.name;
     badgeName.textContent = selectedClub.name;
     badge.hidden = false;
-    setStatus("Filter aktif: " + selectedClub.name + ". Arahkan wajah ke kamera.");
+
+    if (detectorAvailable) {
+      setStatus("Kamera dan filter aktif: " + selectedClub.name + ".");
+    } else if (cameraStream) {
+      setStatus("Kamera aktif. Deteksi wajah belum siap; logo sementara ditampilkan di pratinjau.");
+    }
     return true;
   }
 
@@ -52,21 +59,23 @@
     if (detectorLoading) return detectorLoading;
 
     detectorLoading = (async () => {
-      setStatus("Memuat mesin deteksi wajah. Tunggu sebentar...");
+      setStatus("Kamera aktif. Sedang memuat mesin deteksi wajah...");
       const visionModule = await import(
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm"
       );
       const vision = await visionModule.FilesetResolver.forVisionTasks(
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"
       );
-      faceDetector = await visionModule.FaceDetector.createFromOptions(vision, {
+      const detector = await visionModule.FaceDetector.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite"
         },
         runningMode: "VIDEO",
         minDetectionConfidence: 0.55
       });
-      return faceDetector;
+      faceDetector = detector;
+      detectorAvailable = true;
+      return detector;
     })();
 
     try {
@@ -89,14 +98,11 @@
 
     const scaleX = video.clientWidth / video.videoWidth;
     const scaleY = video.clientHeight / video.videoHeight;
-    const centerX = box.originX + (box.width / 2);
-    const topY = box.originY;
+    const centerX = box.originX + box.width / 2;
     const faceWidth = box.width * scaleX;
     const badgeWidth = Math.max(64, Math.min(150, faceWidth * 0.9));
-
-    // Video dicerminkan untuk kamera depan, sehingga posisi logo juga dibalik.
-    const mirroredX = video.clientWidth - (centerX * scaleX);
-    const top = Math.max(8, topY * scaleY - 5);
+    const mirroredX = video.clientWidth - centerX * scaleX;
+    const top = Math.max(8, box.originY * scaleY - 5);
 
     badge.style.left = mirroredX + "px";
     badge.style.top = top + "px";
@@ -115,7 +121,7 @@
 
         if (!detections.length) {
           hideBadge();
-          setStatus("Wajah belum terdeteksi. Posisikan wajah menghadap kamera.");
+          setStatus("Kamera aktif. Wajah belum terdeteksi; posisikan wajah menghadap kamera.");
         } else {
           const largest = detections.reduce((best, current) => {
             const bestArea = best.boundingBox.width * best.boundingBox.height;
@@ -127,7 +133,12 @@
         }
       } catch (error) {
         console.error("Deteksi wajah gagal:", error);
-        setStatus("Deteksi wajah mengalami kendala. Coba matikan lalu aktifkan kamera kembali.");
+        detectorAvailable = false;
+        faceDetector = null;
+        if (animationId !== null) cancelAnimationFrame(animationId);
+        animationId = null;
+        setStatus("Kamera tetap aktif, tetapi deteksi wajah gagal. Periksa koneksi internet lalu coba aktifkan ulang.");
+        return;
       }
     }
 
@@ -138,48 +149,85 @@
     if (cameraStream) return;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setStatus("Kamera tidak didukung di perangkat atau WebView ini.");
+      setStatus("Fitur kamera tidak tersedia pada WebView ini. Pastikan aplikasi memakai HTTPS atau Capacitor Android.");
       return;
     }
 
     startButton.disabled = true;
-    setStatus("Meminta izin kamera. Pilih Izinkan jika muncul permintaan Android.");
+    setStatus("Meminta izin kamera. Pilih Izinkan jika Android menampilkan permintaan.");
 
     try {
-      cameraStream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
-          facingMode: "user",
+          facingMode: { ideal: "user" },
           width: { ideal: 640 },
-          height: { ideal: 480 }
+          height: { ideal: 480 },
+          frameRate: { ideal: 24, max: 30 }
         }
       });
 
-      video.srcObject = cameraStream;
-      await video.play();
+      cameraStream = stream;
+      video.srcObject = stream;
       preview.classList.add("is-active");
       placeholder.hidden = true;
 
-      await loadFaceDetector();
-      if (!chooseClub()) {
-        stopCamera();
-        return;
-      }
+      await new Promise((resolve, reject) => {
+        if (video.readyState >= 2) {
+          resolve();
+          return;
+        }
+        const onReady = () => {
+          cleanup();
+          resolve();
+        };
+        const onError = () => {
+          cleanup();
+          reject(new Error("Video stream tidak dapat diputar."));
+        };
+        const cleanup = () => {
+          video.removeEventListener("loadeddata", onReady);
+          video.removeEventListener("error", onError);
+        };
+        video.addEventListener("loadeddata", onReady, { once: true });
+        video.addEventListener("error", onError, { once: true });
+        video.play().catch((error) => {
+          cleanup();
+          reject(error);
+        });
+      });
+      await video.play();
 
-      changeButton.disabled = false;
       stopButton.disabled = false;
-      setStatus("Kamera aktif. Posisikan wajah di tengah pratinjau.");
-      lastVideoTime = -1;
-      animationId = requestAnimationFrame(detectLoop);
+      changeButton.disabled = false;
+      chooseClub();
+      setStatus("Kamera aktif. Memuat deteksi wajah di latar belakang...");
+
+      // Deteksi wajah tidak boleh mematikan kamera jika CDN/model gagal dimuat.
+      loadFaceDetector()
+        .then(() => {
+          if (!cameraStream) return;
+          setStatus("Kamera aktif. Posisikan wajah di tengah pratinjau.");
+          lastVideoTime = -1;
+          if (animationId === null) animationId = requestAnimationFrame(detectLoop);
+        })
+        .catch((error) => {
+          console.error("Mesin deteksi wajah gagal dimuat:", error);
+          detectorAvailable = false;
+          faceDetector = null;
+          if (cameraStream) {
+            setStatus("Kamera tetap aktif, tetapi mesin deteksi wajah gagal dimuat. Periksa koneksi internet; kamera tidak dimatikan.");
+          }
+        });
     } catch (error) {
       console.error("Kamera gagal diaktifkan:", error);
       stopCamera();
-      if (error && (error.name === "NotAllowedError" || error.name === "PermissionDeniedError")) {
-        setStatus("Izin kamera ditolak. Aktifkan izin Kamera untuk Random Club PS di pengaturan Android.");
+      if (error && (error.name === "NotAllowedError" || error.name === "PermissionDeniedError" || error.name === "SecurityError")) {
+        setStatus("Izin kamera ditolak atau diblokir. Aktifkan izin Kamera untuk Random Club PS di pengaturan Android.");
       } else if (error && error.name === "NotFoundError") {
         setStatus("Kamera depan tidak ditemukan pada perangkat ini.");
       } else {
-        setStatus("Kamera atau mesin deteksi gagal dimuat. Periksa izin kamera dan koneksi internet, lalu coba lagi.");
+        setStatus("Kamera gagal dibuka: " + (error.message || error.name || "kesalahan tidak diketahui"));
       }
     } finally {
       startButton.disabled = false;
